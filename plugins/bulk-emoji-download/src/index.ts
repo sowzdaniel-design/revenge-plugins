@@ -6,7 +6,7 @@ import { getAssetIDByName } from "@vendetta/ui/assets";
 import { zipSync } from "fflate";
 
 let commandUnregister: (() => void) | null = null;
-let embedCommandUnregister: (() => void) | null = null;
+let messageCommandUnregister: (() => void) | null = null;
 
 const BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const base64ToUint8Array = (base64: string): Uint8Array => {
@@ -166,9 +166,12 @@ const collectStrings = (value: any, out: string[], seen: Set<any>) => {
   }
 };
 
-const extractEmbedEmojis = (message: any) => {
+const extractMessageEmojis = (message: any) => {
   const strings: string[] = [];
-  collectStrings(message?.embeds ?? [], strings, new Set());
+  // Search the entire message object, not only embeds. This catches custom
+  // emoji in normal message content as well as embed fields, components, etc.
+  collectStrings(message, strings, new Set());
+
   // Discord custom emoji markup: <:name:id> and <a:name:id>
   const regex = /<(a?):([\w~\-+]+):(\d{15,25})>/g;
   const found = new Map<string, any>();
@@ -179,7 +182,14 @@ const extractEmbedEmojis = (message: any) => {
       const animated = match[1] === "a";
       const name = match[2];
       const id = match[3];
-      found.set(id, { id, name, animated });
+      // If the same emoji appears multiple times, keep it only once. If it
+      // appears animated anywhere, prefer the animated version.
+      const previous = found.get(id);
+      found.set(id, {
+        id,
+        name,
+        animated: animated || previous?.animated === true
+      });
     }
   }
   return [...found.values()];
@@ -192,14 +202,10 @@ const downloadEmojisFromMessage = async (messageId: string, channelId: string) =
     showToast("Couldn't find that message in the current channel", getAssetIDByName("ic_close_16px"));
     return;
   }
-  if (!message.embeds?.length) {
-    showToast("That message has no embeds", getAssetIDByName("ic_close_16px"));
-    return;
-  }
 
-  const emojis = extractEmbedEmojis(message);
-  const archiveName = `embed_${messageId}_emojis`;
-  await downloadEmojiList(emojis, archiveName, "in that embed");
+  const emojis = extractMessageEmojis(message);
+  const archiveName = `message_${messageId}_emojis`;
+  await downloadEmojiList(emojis, archiveName, "in that message");
 };
 
 export default {
@@ -226,14 +232,14 @@ export default {
         }
       });
 
-      const registerEmbedCommand = registerCommand({
-        name: "downloadembedemojis",
-        description: "Download all custom emojis contained in an embed by message ID",
+      const registerMessageCommand = registerCommand({
+        name: "downloadmessageemoji",
+        description: "Download all custom emojis contained in a message by message ID",
         applicationId: "-1",
         options: [
           {
             name: "message_id",
-            description: "The ID of the message containing the embed",
+            description: "The ID of the message containing the emojis",
             type: 3,
             required: true
           }
@@ -247,7 +253,7 @@ export default {
             }
             const channelId = ctx?.channel?.id;
             if (!channelId) {
-              showToast("Run this command in the channel containing the embed", getAssetIDByName("ic_close_16px"));
+              showToast("Run this command in the channel containing the message", getAssetIDByName("ic_close_16px"));
               return;
             }
             downloadEmojisFromMessage(messageId, channelId);
@@ -257,13 +263,13 @@ export default {
         }
       });
 
-      embedCommandUnregister = registerEmbedCommand;
+      messageCommandUnregister = registerMessageCommand;
     } catch (e) {
       // Never prevent the plugin from loading if command registration changes.
     }
   },
   onUnload: () => {
     if (commandUnregister) { try { commandUnregister(); } catch (_) {} commandUnregister = null; }
-    if (embedCommandUnregister) { try { embedCommandUnregister(); } catch (_) {} embedCommandUnregister = null; }
+    if (messageCommandUnregister) { try { messageCommandUnregister(); } catch (_) {} messageCommandUnregister = null; }
   }
 };
