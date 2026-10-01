@@ -1,0 +1,7 @@
+{
+  "name": "MobileRoleIcon",
+  "description": "Adds a role icon emoji picker to Discord's mobile role editor",
+  "authors": [{"name":"sowzdaniel-design"}],
+  "main": "src/index.tsx",
+  "vendetta": {"icon":"ic_image"}
+}
