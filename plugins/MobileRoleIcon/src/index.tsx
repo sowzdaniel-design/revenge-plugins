@@ -11,7 +11,7 @@ const UNICODE = [
 function getRole(value: any, seen = new Set<any>()): any {
     if (!value || typeof value !== "object" || seen.has(value)) return null;
     seen.add(value);
-    if (value.id && (value.guild_id || value.guildId) && (value.name !== undefined) && (value.permissions !== undefined || value.position !== undefined || value.managed !== undefined)) return value;
+    if (value.id && (value.name !== undefined) && (value.permissions !== undefined || value.position !== undefined || value.managed !== undefined || value.color !== undefined || value.icon !== undefined || value.unicode_emoji !== undefined)) return value;
     for (const k of Object.keys(value)) {
         if (["children", "props", "role", "selectedRole", "initialRole", "data"].includes(k) || k === "roles") {
             const r = getRole(value[k], seen);
@@ -130,7 +130,7 @@ export default {
                     if (!role) return res;
                     const original = row.props?.onPress ?? row.props?.onClick;
                     if (typeof original !== "function" || row.props?.__mobileRoleIconPatched) return res;
-                    const handler = () => showCustomAlert((p: any) => <EmojiPicker {...p} />, {
+                    const handler = () => showCustomAlert(EmojiPicker, {
                         role,
                         onClose: () => {
                             try {
