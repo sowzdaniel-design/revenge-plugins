@@ -4,7 +4,9 @@ import { React, ReactNative as RN } from "@vendetta/metro/common";
 import { findInReactTree } from "@vendetta/utils";
 import { showToast } from "@vendetta/ui/toasts";
 
-let unpatch: (() => void) | undefined;
+let unpatches: (() => void)[] = [];
+// The open role screens, so an icon pick can turn on their Save button
+const screens = new Map<string, any>();
 
 const CHAT_PICKER = 3;
 
@@ -22,17 +24,24 @@ const emojiToDataUri = async (id: string): Promise<string> => {
     });
 };
 
-// The mobile Save button never sends the icon, so save it as soon as it's picked
-const setIcon = async (guildId: string, roleId: string, emoji: any) => {
+// Remember the choice on the screen and show Save. Nothing is sent yet.
+const choose = (roleId: string, pendingIcon: any) => {
+    const screen = screens.get(roleId);
+    if (!screen) return showToast("Role Icon Picker: reopen this role and try again");
+
+    screen.pendingIcon = pendingIcon;
+    screen.setState({ changed: true });
+};
+
+const pick = async (roleId: string, emoji: any) => {
     try {
         const icon = emoji.id ? await emojiToDataUri(emoji.id) : null;
         const unicodeEmoji = emoji.id ? null : (emoji.optionallyDiverseSequence ?? emoji.surrogates);
         if (!icon && !unicodeEmoji) return showToast("Couldn't read that emoji");
 
-        await findByProps("updateRole", "deleteRole").updateRole(guildId, roleId, { icon, unicodeEmoji });
-        showToast("Role icon saved");
+        choose(roleId, { icon, unicodeEmoji });
     } catch (e: any) {
-        showToast("Role icon not saved: " + String(e?.body?.message ?? e?.message ?? e));
+        showToast("Role Icon Picker: " + String(e?.message ?? e));
     }
 };
 
@@ -42,17 +51,79 @@ const openPicker = (guildId: string, roleId: string) => {
         pickerIntention: CHAT_PICKER,
         onPressEmoji: (emoji: any) => {
             findByProps("openLazy", "hideActionSheet").hideActionSheet();
-            if (emoji) setIcon(guildId, roleId, emoji);
+            if (emoji) pick(roleId, emoji);
         },
     });
 };
 
+// Makes Save send the icon first, then everything Discord normally saves
+const hookSave = (screen: any) => {
+    if (screen.iconSaveHooked) return;
+    screen.iconSaveHooked = true;
+    const original = screen.handleSaveRole;
+
+    screen.handleSaveRole = async (...args: any[]) => {
+        const pending = screen.pendingIcon;
+        if (pending) {
+            try {
+                const { guild, role } = screen.props;
+                await findByProps("updateRole", "deleteRole").updateRole(guild.id, role.id, pending);
+                screen.pendingIcon = null;
+            } catch (e: any) {
+                return showToast("Role icon not saved: " + String(e?.body?.message ?? e?.message ?? e));
+            }
+        }
+        return original(...args);
+    };
+};
+
+const button = (label: string, onPress: () => void, child: any) =>
+    React.createElement(
+        RN.TouchableOpacity,
+        { onPress, accessibilityRole: "button", accessibilityLabel: label, hitSlop: { top: 12, bottom: 12, left: 8, right: 8 } },
+        child,
+    );
+
+const iconControls = (guildId: string, role: any, current: any) => {
+    const pending = screens.get(role.id)?.pendingIcon;
+    const shown = pending ?? role;
+    const hasIcon = !!(shown.icon || shown.unicodeEmoji);
+
+    let picture = current;
+    if (pending?.unicodeEmoji) picture = React.createElement(RN.Text, { style: { fontSize: 22 } }, pending.unicodeEmoji);
+    else if (pending?.icon) picture = React.createElement(RN.Image, { source: { uri: pending.icon }, style: { width: 24, height: 24 } });
+    else if (pending) picture = React.createElement(RN.Text, { style: { fontSize: 24, color: "#949BA4" } }, "+");
+
+    const { TrashIcon } = findByProps("TrashIcon");
+
+    return React.createElement(
+        RN.View,
+        { style: { flexDirection: "row", alignItems: "center", gap: 20 } },
+        hasIcon && button("Remove role icon", () => choose(role.id, { icon: null, unicodeEmoji: null }),
+            React.createElement(TrashIcon, { size: "md", color: "#F23F43" })),
+        button("Change role icon", () => openPicker(guildId, role.id), picture),
+    );
+};
+
 export default {
     onLoad: () => {
-        const mod = findByName("GuildSettingsRoleEditDisplay", false);
-        if (!mod?.default) return showToast("Role Icon Picker: role screen not found");
+        const edit = findByName("ConnectedGuildSettingsRoleEdit", false);
+        const display = findByName("GuildSettingsRoleEditDisplay", false);
+        if (!edit?.default || !display?.default) return showToast("Role Icon Picker: role screen not found");
 
-        unpatch = after("default", mod, ([props]: any[], tree: any) => {
+        let renderHooked = false;
+        unpatches.push(after("default", edit, (_: any, tree: any) => {
+            const element = findInReactTree(tree, (n: any) => n?.type?.prototype?.renderSubScreenButtons);
+            if (!element || renderHooked) return;
+            renderHooked = true;
+
+            unpatches.push(after("render", element.type.prototype, function (this: any) {
+                screens.set(this.props.role.id, this);
+                hookSave(this);
+            }));
+        }));
+
+        unpatches.push(after("default", display, ([props]: any[], tree: any) => {
             const { guild, role, locked } = props;
             // Only where the server is allowed to have role icons
             if (locked || !findByProps("canGuildUseRoleIcons").canGuildUseRoleIcons(guild, role)) return;
@@ -62,22 +133,15 @@ export default {
             const row = findInReactTree(tree, (n: any) => n?.props?.subLabel === desktopText);
             if (!row) return;
 
-            // Only the icon is tappable, shown at full brightness
             row.props.subLabel = "Tap the icon to change it";
             row.props.disabled = false;
             row.props.onPress = undefined;
-            row.props.trailing = React.createElement(
-                RN.TouchableOpacity,
-                {
-                    onPress: () => openPicker(guild.id, role.id),
-                    hitSlop: { top: 12, bottom: 12, left: 12, right: 12 },
-                    accessibilityRole: "button",
-                    accessibilityLabel: "Change role icon",
-                    style: { paddingTop: 2 },
-                },
-                row.props.trailing?.props?.children,
-            );
-        });
+            row.props.trailing = iconControls(guild.id, role, row.props.trailing?.props?.children);
+        }));
     },
-    onUnload: () => unpatch?.(),
+    onUnload: () => {
+        unpatches.forEach((u) => u());
+        unpatches = [];
+        screens.clear();
+    },
 };
