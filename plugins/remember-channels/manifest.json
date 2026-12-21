@@ -1,0 +1,7 @@
+{
+    "name": "Remember Channels",
+    "description": "Keeps your last channel in each server, separately for every account.",
+    "authors": [{ "name": "Daniel", "id": "0" }],
+    "main": "src/index.ts",
+    "vendetta": { "icon": "ic_text_channel_16px" }
+}
