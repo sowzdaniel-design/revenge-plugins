@@ -26,6 +26,32 @@ let FluxDispatcher: any;
 let ChannelStore: any;
 
 let guildListPatchUnpatch: (() => void) | null = null;
+let rowSizePatchUnpatch: (() => void) | null = null;
+
+// Height of the "Read All" label. The server list must be told about it,
+// otherwise holding a server picks up the one below it.
+const LABEL_HEIGHT = 34;
+const MESSAGES_SECTION = 0;
+
+const patchRowSize = () => {
+  const hook = findByName("useGuildsBarProps", false);
+  if (!hook?.default) return false;
+
+  const wrapped = new WeakMap<Function, Function>();
+  rowSizePatchUnpatch = after("default", hook, (_args: any, ret: any) => {
+    const original = ret?.itemSize;
+    if (typeof original !== "function") return;
+
+    let itemSize = wrapped.get(original);
+    if (!itemSize) {
+      itemSize = (section: number, row: number) =>
+        original(section, row) + (section === MESSAGES_SECTION ? LABEL_HEIGHT : 0);
+      wrapped.set(original, itemSize);
+    }
+    return { ...ret, itemSize };
+  });
+  return true;
+};
 
 const findModule = (patterns: string[], storeName?: string) => {
   if (storeName) {
@@ -279,7 +305,7 @@ const ReadAllLabel = ({ compact = false }: { compact?: boolean } = {}) => {
       hitSlop: 8,
       style: compact
         ? { paddingVertical: 1, paddingHorizontal: 8, alignSelf: "center" }
-        : { paddingVertical: 8, paddingHorizontal: 12, alignSelf: "flex-start" }
+        : { height: LABEL_HEIGHT, paddingVertical: 8, paddingHorizontal: 12, alignSelf: "flex-start" }
     },
     React.createElement(
       RN.Text,
@@ -417,6 +443,7 @@ const patchGuildListButton = (): boolean => {
     // so the label sits right under it.
     const preciseFound = findComponentByName(PRECISE_TARGET);
     if (preciseFound) {
+      if (!patchRowSize()) showToast("Read All: couldn't fix server dragging");
       guildListPatchUnpatch = after(preciseFound.patchKey, preciseFound.patchObj, (_args: any, ret: any) => {
         return React.createElement(ReadAllAfterWrapper, { ret });
       });
@@ -608,6 +635,8 @@ export default {
   },
 
   onUnload: () => {
+    rowSizePatchUnpatch?.();
+    rowSizePatchUnpatch = null;
     if (guildListPatchUnpatch) {
       try {
         guildListPatchUnpatch();
