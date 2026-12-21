@@ -1,6 +1,5 @@
 import { findByName, findByProps } from "@vendetta/metro";
 import { after } from "@vendetta/patcher";
-import { React, ReactNative as RN } from "@vendetta/metro/common";
 import { findInReactTree } from "@vendetta/utils";
 import { showToast } from "@vendetta/ui/toasts";
 
@@ -22,18 +21,17 @@ const emojiToDataUri = async (id: string): Promise<string> => {
     });
 };
 
-const setIcon = async (roleId: string, emoji: any) => {
+// The mobile Save button never sends the icon, so save it as soon as it's picked
+const setIcon = async (guildId: string, roleId: string, emoji: any) => {
     try {
-        const roles = findByProps("updateRoleIcon", "saveRoleSettings");
+        const icon = emoji.id ? await emojiToDataUri(emoji.id) : null;
+        const unicodeEmoji = emoji.id ? null : (emoji.optionallyDiverseSequence ?? emoji.surrogates);
+        if (!icon && !unicodeEmoji) return showToast("Couldn't read that emoji");
 
-        if (emoji.id) {
-            roles.updateRoleIcon(roleId, await emojiToDataUri(emoji.id), null);
-        } else {
-            roles.updateRoleIcon(roleId, null, emoji.optionallyDiverseSequence ?? emoji.surrogates);
-        }
-        showToast("Now tap Save to apply the icon");
+        await findByProps("updateRole", "deleteRole").updateRole(guildId, roleId, { icon, unicodeEmoji });
+        showToast("Role icon saved");
     } catch (e: any) {
-        showToast("Role Icon Picker: " + String(e?.message ?? e));
+        showToast("Role icon not saved: " + String(e?.body?.message ?? e?.message ?? e));
     }
 };
 
@@ -43,16 +41,9 @@ const openPicker = (guildId: string, roleId: string) => {
         pickerIntention: CHAT_PICKER,
         onPressEmoji: (emoji: any) => {
             findByProps("openLazy", "hideActionSheet").hideActionSheet();
-            if (emoji) setIcon(roleId, emoji);
+            if (emoji) setIcon(guildId, roleId, emoji);
         },
     });
-};
-
-// Shows the newly picked icon before it has been saved
-const preview = (role: any) => {
-    if (role.unicodeEmoji) return React.createElement(RN.Text, { style: { fontSize: 22 } }, role.unicodeEmoji);
-    if (role.icon?.startsWith("data:"))
-        return React.createElement(RN.Image, { source: { uri: role.icon }, style: { width: 24, height: 24 } });
 };
 
 export default {
@@ -73,7 +64,6 @@ export default {
             row.props.subLabel = "Tap to choose an emoji";
             row.props.disabled = false;
             row.props.onPress = () => openPicker(guild.id, role.id);
-            row.props.trailing = preview(role) ?? row.props.trailing;
         });
     },
     onUnload: () => unpatch?.(),
