@@ -42,7 +42,7 @@ const patchDragPosition = () => {
   let announced = false;
 
   const unpatchHook = after("default", hook, (_args: any, ret: any) => {
-    serverSections = ret?.sections;
+    serverSections = ret?.listDataProps?.sections;
   });
 
   const unpatchList = before("getSectionItemFromPosition", FastList.prototype, function (this: any, args: any[]) {
