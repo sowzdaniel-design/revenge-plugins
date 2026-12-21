@@ -1,0 +1,7 @@
+{
+    "name": "Switch Account Button",
+    "description": "Adds a Switch Account button under Edit Profile on the You tab.",
+    "authors": [{ "name": "Daniel", "id": "0" }],
+    "main": "src/index.ts",
+    "vendetta": { "icon": "ic_members" }
+}
