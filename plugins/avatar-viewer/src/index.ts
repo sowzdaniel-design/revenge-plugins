@@ -25,7 +25,7 @@ const openAvatar = (user: any, guildId?: string, pressed?: any) => {
             analyticsSource: "user_profile_avatar",
             openAs: "action-sheet",
             shareable: false,
-            disableDownload: true,
+            disableDownload: false,
             disableMediaOverlayButton: true,
             disableMediaOverlayFooter: true,
         });
