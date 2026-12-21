@@ -1,0 +1,7 @@
+{
+    "name": "Role Icon Picker",
+    "description": "Pick a role icon from the emoji panel on mobile.",
+    "authors": [{ "name": "Daniel", "id": "0" }],
+    "main": "src/index.ts",
+    "vendetta": { "icon": "ic_emoji_24px" }
+}
