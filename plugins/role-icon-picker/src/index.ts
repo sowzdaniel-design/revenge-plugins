@@ -2,6 +2,7 @@ import { findByName, findByProps } from "@vendetta/metro";
 import { after } from "@vendetta/patcher";
 import { React, ReactNative as RN } from "@vendetta/metro/common";
 import { findInReactTree } from "@vendetta/utils";
+import { getAssetIDByName } from "@vendetta/ui/assets";
 import { showToast } from "@vendetta/ui/toasts";
 
 let unpatches: (() => void)[] = [];
@@ -92,7 +93,11 @@ const iconControls = (guildId: string, role: any, current: any) => {
     let picture = current;
     if (pending?.unicodeEmoji) picture = React.createElement(RN.Text, { style: { fontSize: 22 } }, pending.unicodeEmoji);
     else if (pending?.icon) picture = React.createElement(RN.Image, { source: { uri: pending.icon }, style: { width: 24, height: 24 } });
-    else if (pending) picture = React.createElement(RN.Text, { style: { fontSize: 24, color: "#949BA4" } }, "+");
+    else if (pending) {
+        // Discord's own placeholder for a role with no icon
+        const { Icon, IconSizes } = findByProps("Icon", "IconSizes");
+        picture = React.createElement(Icon, { source: getAssetIDByName("ic_icon_upload"), size: IconSizes.MEDIUM });
+    }
 
     const { TrashIcon } = findByProps("TrashIcon");
 
