@@ -1,4 +1,4 @@
-import { findByName } from "@vendetta/metro";
+import { findByName, findByProps } from "@vendetta/metro";
 import { after } from "@vendetta/patcher";
 import { React, ReactNative as RN } from "@vendetta/metro/common";
 import { findInReactTree } from "@vendetta/utils";
@@ -13,22 +13,24 @@ const openAccounts = () => {
     open();
 };
 
-const SwitchButton = () =>
-    React.createElement(
-        RN.TouchableOpacity,
-        {
+// Same button and icon style as Edit Profile
+const SwitchButton = () => {
+    const { Button } = findByProps("Button", "ActionSheetCloseButton");
+    const { ArrowsUpDownIcon } = findByProps("ArrowsUpDownIcon");
+
+    return React.createElement(
+        RN.View,
+        // Pulls the button up to close the large gap under Edit Profile
+        { style: { marginTop: -16 } },
+        React.createElement(Button, {
+            variant: "primary",
+            icon: React.createElement(ArrowsUpDownIcon, { size: "sm", color: "#FFFFFF" }),
+            text: "Switch Account",
             onPress: openAccounts,
-            accessibilityRole: "button",
-            style: {
-                marginTop: 8,
-                paddingVertical: 10,
-                borderRadius: 20,
-                alignItems: "center",
-                backgroundColor: "#5865F2",
-            },
-        },
-        React.createElement(RN.Text, { style: { color: "#FFFFFF", fontWeight: "600" } }, "Switch Account"),
+            grow: true,
+        }),
     );
+};
 
 const isButtonRow = (node: any) => !!node?.props?.navigateToProfileCustomization;
 
