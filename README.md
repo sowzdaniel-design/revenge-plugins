@@ -1,7 +1,4 @@
-# Daniel's Revenge Plugins
+# Daniel's RV Plugins
 
-Custom plugins for Revenge (Discord Android mod loader).
+Custom plugins made with love
 
-- **read-all-mod** — Read All, with a long-press shortcut on the top-of-list Home/DM icon.
-
-Copy a plugin's install link from GitHub Pages and paste it into Revenge's plugin screen.
