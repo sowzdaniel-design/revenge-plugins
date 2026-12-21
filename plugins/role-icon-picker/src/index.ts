@@ -1,5 +1,6 @@
 import { findByName, findByProps } from "@vendetta/metro";
 import { after } from "@vendetta/patcher";
+import { React, ReactNative as RN } from "@vendetta/metro/common";
 import { findInReactTree } from "@vendetta/utils";
 import { showToast } from "@vendetta/ui/toasts";
 
@@ -61,9 +62,21 @@ export default {
             const row = findInReactTree(tree, (n: any) => n?.props?.subLabel === desktopText);
             if (!row) return;
 
-            row.props.subLabel = "Tap to choose an emoji";
+            // Only the icon is tappable, shown at full brightness
+            row.props.subLabel = "Tap the icon to change it";
             row.props.disabled = false;
-            row.props.onPress = () => openPicker(guild.id, role.id);
+            row.props.onPress = undefined;
+            row.props.trailing = React.createElement(
+                RN.TouchableOpacity,
+                {
+                    onPress: () => openPicker(guild.id, role.id),
+                    hitSlop: { top: 12, bottom: 12, left: 12, right: 12 },
+                    accessibilityRole: "button",
+                    accessibilityLabel: "Change role icon",
+                    style: { paddingTop: 2 },
+                },
+                row.props.trailing?.props?.children,
+            );
         });
     },
     onUnload: () => unpatch?.(),
