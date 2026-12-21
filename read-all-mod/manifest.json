@@ -1,1 +1,1 @@
-{"name":"Read All","description":"Read all server and DM notifications with single command - /read","authors":[{"name":"Daniel","id":"554071670143451176"}],"main":"index.js","vendetta":{"icon":"ic_edit_24px"},"hash":"50afbf371f62d1fc3454667d8e71770003f4039035128fbd8f734e051d6c2cc4"}
+{"name":"Read All","description":"Read all server and DM notifications with single command - /read","authors":[{"name":"Daniel","id":"554071670143451176"}],"main":"index.js","vendetta":{"icon":"ic_edit_24px"},"hash":"93fcf5ddfabb0efc2518e36909720ec82c9ebeb936c8104ecd0985b2604a8677"}
