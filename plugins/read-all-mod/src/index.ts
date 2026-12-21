@@ -1,7 +1,7 @@
 import { findByStoreName, findByProps, findByName, find } from "@vendetta/metro";
 import { showToast } from "@vendetta/ui/toasts";
 import { getAssetIDByName } from "@vendetta/ui/assets";
-import { after, before } from "@vendetta/patcher";
+import { after, instead } from "@vendetta/patcher";
 import { ReactNative as RN } from "@vendetta/metro/common";
 import {
   isServerExcluded,
@@ -39,20 +39,20 @@ const patchDragPosition = () => {
 
   // Used to tell the server list apart from other lists in the app
   let serverSections: any;
-  let announced = false;
 
   const unpatchHook = after("default", hook, (_args: any, ret: any) => {
     serverSections = ret?.listDataProps?.sections;
   });
 
-  const unpatchList = before("getSectionItemFromPosition", FastList.prototype, function (this: any, args: any[]) {
-    if (!serverSections || this.props?.sections !== serverSections) return;
+  const unpatchList = instead("getSectionItemFromPosition", FastList.prototype, function (this: any, args: any[], original: Function) {
+    if (!serverSections || this.props?.sections !== serverSections) return original.apply(this, args);
 
-    if (!announced) {
-      announced = true;
-      showToast("Read All: drag fix active");
-    }
-    return [Math.max(0, args[0] - LABEL_HEIGHT), ...args.slice(1)];
+    // Look up the row without the label's height...
+    const found = original.apply(this, [Math.max(0, args[0] - LABEL_HEIGHT), ...args.slice(1)]);
+
+    // ...then report where that row really is. Discord uses this to tell
+    // apart "move above", "move below" and "make a folder".
+    return found && { ...found, scrollPosition: found.scrollPosition + LABEL_HEIGHT };
   });
 
   rowSizePatchUnpatch = () => {
