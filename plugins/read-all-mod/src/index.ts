@@ -1,7 +1,7 @@
 import { findByStoreName, findByProps, findByName, find } from "@vendetta/metro";
 import { showToast } from "@vendetta/ui/toasts";
 import { getAssetIDByName } from "@vendetta/ui/assets";
-import { after } from "@vendetta/patcher";
+import { after, before } from "@vendetta/patcher";
 import { ReactNative as RN } from "@vendetta/metro/common";
 import {
   isServerExcluded,
@@ -28,28 +28,37 @@ let ChannelStore: any;
 let guildListPatchUnpatch: (() => void) | null = null;
 let rowSizePatchUnpatch: (() => void) | null = null;
 
-// Height of the "Read All" label. The server list must be told about it,
-// otherwise holding a server picks up the one below it.
+// Height of the "Read All" label. It pushes every server down by this much,
+// but the drag system doesn't know, so it picks up the server below.
 const LABEL_HEIGHT = 34;
-const MESSAGES_SECTION = 0;
 
-const patchRowSize = () => {
+const patchDragPosition = () => {
   const hook = findByName("useGuildsBarProps", false);
-  if (!hook?.default) return false;
+  const FastList = findByProps("FastListComputer", "AnimatedFastList")?.default;
+  if (!hook?.default || !FastList?.prototype?.getSectionItemFromPosition) return false;
 
-  const wrapped = new WeakMap<Function, Function>();
-  rowSizePatchUnpatch = after("default", hook, (_args: any, ret: any) => {
-    const original = ret?.itemSize;
-    if (typeof original !== "function") return;
+  // Used to tell the server list apart from other lists in the app
+  let serverSections: any;
+  let announced = false;
 
-    let itemSize = wrapped.get(original);
-    if (!itemSize) {
-      itemSize = (section: number, row: number) =>
-        original(section, row) + (section === MESSAGES_SECTION ? LABEL_HEIGHT : 0);
-      wrapped.set(original, itemSize);
-    }
-    return { ...ret, itemSize };
+  const unpatchHook = after("default", hook, (_args: any, ret: any) => {
+    serverSections = ret?.sections;
   });
+
+  const unpatchList = before("getSectionItemFromPosition", FastList.prototype, function (this: any, args: any[]) {
+    if (!serverSections || this.props?.sections !== serverSections) return;
+
+    if (!announced) {
+      announced = true;
+      showToast("Read All: drag fix active");
+    }
+    return [Math.max(0, args[0] - LABEL_HEIGHT), ...args.slice(1)];
+  });
+
+  rowSizePatchUnpatch = () => {
+    unpatchHook();
+    unpatchList();
+  };
   return true;
 };
 
@@ -443,7 +452,7 @@ const patchGuildListButton = (): boolean => {
     // so the label sits right under it.
     const preciseFound = findComponentByName(PRECISE_TARGET);
     if (preciseFound) {
-      if (!patchRowSize()) showToast("Read All: couldn't fix server dragging");
+      if (!patchDragPosition()) showToast("Read All: couldn't fix server dragging");
       guildListPatchUnpatch = after(preciseFound.patchKey, preciseFound.patchObj, (_args: any, ret: any) => {
         return React.createElement(ReadAllAfterWrapper, { ret });
       });
