@@ -1,1 +1,1 @@
-{"name":"Sticker Saver","description":"Add stickers to your servers or save them. Based on Stealmoji (GPLv3).","authors":[{"name":"Daniel","id":"0"}],"main":"index.js","vendetta":{"icon":"ic_sticker_icon_24px"},"hash":"0150504db418e931bb75b2c4827bef4c4cbc36256cdd328c7e47870669ff66de"}
+{"name":"Stealsticker","description":"Clone stickers to your servers or save them.","authors":[{"name":"Daniel","id":"0"}],"main":"index.js","vendetta":{"icon":"ic_sticker_icon_24px"},"hash":"0150504db418e931bb75b2c4827bef4c4cbc36256cdd328c7e47870669ff66de"}
