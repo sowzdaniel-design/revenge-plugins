@@ -1,6 +1,6 @@
 {
-    "name": "Sticker Saver",
-    "description": "Add stickers to your servers or save them. Based on Stealmoji (GPLv3).",
+    "name": "Stealsticker",
+    "description": "Clone stickers to your servers or save them.",
     "authors": [
         { "name": "Daniel", "id": "0" }
     ],
