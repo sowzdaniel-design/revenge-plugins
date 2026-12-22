@@ -33,7 +33,7 @@ function askName(sticker: any, guild: any) {
         "sticker-saver-name",
         <AlertModal
             title="Sticker name"
-            extraContent={<TextInput defaultValue={name} placeholder="Sticker name" onChange={(value: string) => (name = value)} />}
+            extraContent={<TextInput isClearable defaultValue={name} placeholder="Sticker name" onChange={(value: string) => (name = value)} />}
             actions={
                 <>
                     <AlertActionButton text={`Add to ${guild.name}`} variant="primary" onPress={() => upload(sticker, guild, name.trim())} />
