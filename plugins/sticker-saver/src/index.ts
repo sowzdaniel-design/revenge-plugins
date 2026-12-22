@@ -1,9 +1,14 @@
 import { findByProps, findByStoreName } from "@vendetta/metro";
 import { React, ReactNative as RN } from "@vendetta/metro/common";
 import { after, before } from "@vendetta/patcher";
+import { showConfirmationAlert } from "@vendetta/ui/alerts";
 import { showToast } from "@vendetta/ui/toasts";
 
 let unpatch: (() => void) | undefined;
+
+// TEMPORARY: records how far we get, then shows it in one popup
+let steps: string[] = [];
+const step = (text: string) => { if (!steps.includes(text)) steps.push(text); };
 
 const GUILD_STICKER = 2; // Server stickers, not Discord's official ones
 const LOTTIE = 3; // A format servers can't normally upload
@@ -58,6 +63,7 @@ const SaveSticker = ({ renderableSticker }: any) => {
     const { useStickerForRenderableSticker } = findByProps("useStickerForRenderableSticker");
     const [sticker] = useStickerForRenderableSticker(renderableSticker, true);
     const [choosing, setChoosing] = React.useState(false);
+    step(`4. buttons drawn: sticker type ${sticker?.type}, format ${sticker?.format_type}`);
 
     if (sticker?.type !== GUILD_STICKER || sticker.format_type === LOTTIE) return null;
 
@@ -103,6 +109,7 @@ const SaveSticker = ({ renderableSticker }: any) => {
 const addButtons = (sheet: any) => after("default", sheet, ([props]: any[], tree: any) => {
     // The pop-up holds one content box, so the buttons go inside it
     const content = tree?.props?.children;
+    step(`3. pop-up drawn, content box: ${!!content?.props}`);
     if (!content?.props) return showToast("Sticker Saver: couldn't add the buttons");
 
     content.props.children = [
@@ -118,10 +125,20 @@ export default {
         // Discord only loads the sticker pop-up when it's first opened, so wait for that
         const LazyActionSheet = findByProps("openLazy", "hideActionSheet");
         let active = true;
+        showToast("Sticker Saver test version loaded");
 
         const unpatchOpen = before("openLazy", LazyActionSheet, ([loading, name]: any[]) => {
+            if (!/sticker/i.test(String(name))) return;
+            steps = [`1. opened: ${name}`];
+            setTimeout(() => showConfirmationAlert({
+                title: "Sticker Saver test",
+                content: steps.join("\n"),
+                confirmText: "OK",
+                onConfirm: () => {},
+            }), 2500);
             if (name !== "sticker_detail_action_sheet") return;
             loading.then((sheet: any) => {
+                step(`2. code loaded: ${typeof sheet?.default}`);
                 if (active && !unpatchSheet) unpatchSheet = addButtons(sheet);
             });
         });
