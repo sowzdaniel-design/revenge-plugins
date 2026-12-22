@@ -15,6 +15,15 @@ const rank = (quest: any) => {
     return givesOrbs ? 2 : 3;
 };
 
+// A finished quest can stay claimable for a while after the quest itself ends
+const hasEnded = (quest: any) => {
+    const config = quest.config;
+    const end = quest.userStatus?.completedAt
+        ? (config?.rewardsConfig?.rewardsExpireAt ?? config?.expiresAt)
+        : config?.expiresAt;
+    return !!end && new Date(end).getTime() <= Date.now();
+};
+
 export default {
     onLoad: () => {
         const hooks = findByProps("useFilteredQuests");
@@ -30,7 +39,7 @@ export default {
             let quests = cache.get(result.quests);
             if (!quests) {
                 quests = result.quests
-                    .filter((quest: any) => !quest.userStatus?.claimedAt)
+                    .filter((quest: any) => !quest.userStatus?.claimedAt && !hasEnded(quest))
                     // Within each group, Discord's own order is kept
                     .sort((a: any, b: any) => rank(a) - rank(b)) as any[];
                 cache.set(result.quests, quests);
