@@ -2,7 +2,6 @@
 // Adapted from Stealmoji (Fierdetta, Fiery, pylix, aliernfrog). See CREDITS.md.
 import { find, findByProps, findByStoreName } from "@vendetta/metro";
 import { constants, React } from "@vendetta/metro/common";
-import { showInputAlert } from "@vendetta/ui/alerts";
 import { getAssetIDByName } from "@vendetta/ui/assets";
 import { ErrorBoundary, Forms } from "@vendetta/ui/components";
 import { showToast } from "@vendetta/ui/toasts";
@@ -11,29 +10,38 @@ import { stickerUrl } from "./StickerButtons";
 const { FormDivider, FormIcon, FormRow } = Forms;
 const sheets = () => findByProps("openLazy", "hideActionSheet");
 
+const upload = (sticker: any, guild: any, name: string) =>
+    findByProps("createGuildSticker").createGuildSticker({
+        platform: "mobile",
+        guildId: guild.id,
+        name,
+        tags: sticker.tags || name,
+        description: sticker.description ?? "",
+        uri: stickerUrl(sticker),
+        mimeType: sticker.format_type === 4 ? "image/gif" : "image/png",
+    })
+        .then(() => showToast(`Added ${name} to ${guild.name}`, getAssetIDByName("Check")))
+        .catch((e: any) => showToast(String(e?.body?.message ?? e?.message ?? e), getAssetIDByName("Small")));
+
+// Discord's own alert box and text field
 function askName(sticker: any, guild: any) {
     sheets().hideActionSheet();
-    showInputAlert({
-        title: "Sticker name",
-        initialValue: sticker.name,
-        placeholder: "Sticker name",
-        confirmText: `Add to ${guild.name}`,
-        confirmColor: undefined,
-        cancelText: "Cancel",
-        onConfirm: (name: string) => {
-            findByProps("createGuildSticker").createGuildSticker({
-                platform: "mobile",
-                guildId: guild.id,
-                name,
-                tags: sticker.tags || name,
-                description: sticker.description ?? "",
-                uri: stickerUrl(sticker),
-                mimeType: sticker.format_type === 4 ? "image/gif" : "image/png",
-            })
-                .then(() => showToast(`Added ${name} to ${guild.name}`, getAssetIDByName("Check")))
-                .catch((e: any) => showToast(String(e?.body?.message ?? e?.message ?? e), getAssetIDByName("Small")));
-        },
-    });
+    const { openAlert, AlertModal, AlertActionButton, TextInput } = findByProps("openAlert", "AlertModal", "TextInput");
+    let name: string = sticker.name;
+
+    openAlert(
+        "sticker-saver-name",
+        <AlertModal
+            title="Sticker name"
+            extraContent={<TextInput defaultValue={name} placeholder="Sticker name" onChange={(value: string) => (name = value)} />}
+            actions={
+                <>
+                    <AlertActionButton text={`Add to ${guild.name}`} variant="primary" onPress={() => upload(sticker, guild, name.trim())} />
+                    <AlertActionButton text="Cancel" variant="secondary" />
+                </>
+            }
+        />,
+    );
 }
 
 function ServerList({ sticker }: any) {
