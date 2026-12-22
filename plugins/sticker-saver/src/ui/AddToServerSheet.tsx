@@ -37,8 +37,7 @@ function askName(sticker: any, guild: any) {
 }
 
 function ServerList({ sticker }: any) {
-    const ActionSheetTitleHeader = findByProps("ActionSheetTitleHeader").ActionSheetTitleHeader;
-    const ActionSheetCloseButton = findByProps("ActionSheetTitleHeader").ActionSheetCloseButton;
+    const { BottomSheetTitleHeader, ActionSheetCloseButton } = findByProps("BottomSheetTitleHeader", "ActionSheetCloseButton");
     const { BottomSheetFlatList } = findByProps("BottomSheetScrollView");
     const { default: GuildIcon, GuildIconSizes } = findByProps("GuildIconSizes");
     const PermissionStore = findByStoreName("PermissionStore");
@@ -48,7 +47,7 @@ function ServerList({ sticker }: any) {
 
     return (
         <>
-            <ActionSheetTitleHeader
+            <BottomSheetTitleHeader
                 title={`Stealing ${sticker.name}`}
                 leading={<FormIcon style={{ marginRight: 12, opacity: 1 }} source={{ uri: stickerUrl(sticker) }} disableColor />}
                 trailing={<ActionSheetCloseButton onPress={() => sheets().hideActionSheet()} />}
