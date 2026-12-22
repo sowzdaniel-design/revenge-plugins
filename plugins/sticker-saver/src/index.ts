@@ -1,6 +1,6 @@
-import { findByName, findByProps, findByStoreName } from "@vendetta/metro";
+import { findByProps, findByStoreName } from "@vendetta/metro";
 import { React, ReactNative as RN } from "@vendetta/metro/common";
-import { after } from "@vendetta/patcher";
+import { after, before } from "@vendetta/patcher";
 import { showToast } from "@vendetta/ui/toasts";
 
 let unpatch: (() => void) | undefined;
@@ -99,21 +99,39 @@ const SaveSticker = ({ renderableSticker }: any) => {
     );
 };
 
+// Adds our buttons to the loaded pop-up
+const addButtons = (sheet: any) => after("default", sheet, ([props]: any[], tree: any) => {
+    // The pop-up holds one content box, so the buttons go inside it
+    const content = tree?.props?.children;
+    if (!content?.props) return showToast("Sticker Saver: couldn't add the buttons");
+
+    content.props.children = [
+        content.props.children,
+        React.createElement(SaveSticker, { key: "save-sticker", renderableSticker: props.renderableSticker }),
+    ];
+});
+
+let unpatchSheet: (() => void) | undefined;
+
 export default {
     onLoad: () => {
-        const mod = findByName("StickerDetailActionSheet", false);
-        if (!mod?.default) return showToast("Sticker Saver: sticker pop-up not found");
+        // Discord only loads the sticker pop-up when it's first opened, so wait for that
+        const LazyActionSheet = findByProps("openLazy", "hideActionSheet");
+        let active = true;
 
-        unpatch = after("default", mod, ([props]: any[], tree: any) => {
-            // The pop-up holds one content box, so the buttons go inside it
-            const content = tree?.props?.children;
-            if (!content?.props) return showToast("Sticker Saver: couldn't add the buttons");
-
-            content.props.children = [
-                content.props.children,
-                React.createElement(SaveSticker, { key: "save-sticker", renderableSticker: props.renderableSticker }),
-            ];
+        const unpatchOpen = before("openLazy", LazyActionSheet, ([loading, name]: any[]) => {
+            if (name !== "sticker_detail_action_sheet") return;
+            loading.then((sheet: any) => {
+                if (active && !unpatchSheet) unpatchSheet = addButtons(sheet);
+            });
         });
+
+        unpatch = () => {
+            active = false;
+            unpatchOpen();
+            unpatchSheet?.();
+            unpatchSheet = undefined;
+        };
     },
     onUnload: () => unpatch?.(),
 };
