@@ -1,0 +1,7 @@
+{
+    "name": "Token Login",
+    "description": "Adds a button on the login screen to sign in with a token.",
+    "authors": [{ "name": "Daniel", "id": "0" }],
+    "main": "src/index.tsx",
+    "vendetta": { "icon": "ic_lock_24px" }
+}
