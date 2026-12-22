@@ -48,7 +48,7 @@ export default function StickerButtons({ renderableSticker }: any) {
         <RN.View style={{ marginTop: 4 }}>
             {buttons.map(({ text, callback }) => (
                 <RN.View key={text} style={{ marginTop: 12 }}>
-                    <Button variant="primary" size="lg" text={text} onPress={callback} grow />
+                    <Button variant="primary" text={text} onPress={callback} grow />
                 </RN.View>
             ))}
         </RN.View>
