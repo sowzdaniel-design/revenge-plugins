@@ -44,6 +44,14 @@ function askName(sticker: any, guild: any) {
     );
 }
 
+// Sticker slots by boost level, plus any extra ones the server has
+const isFull = (guild: any) => {
+    const stickers = findByStoreName("StickersStore")?.getStickersByGuildId(guild.id);
+    if (!stickers) return false; // Not loaded: let Discord check on upload
+    const base = guild.features?.has("MORE_STICKERS") ? 60 : [5, 15, 30, 60][guild.premiumTier ?? 0];
+    return stickers.length >= base + (guild.premiumFeatures?.additionalStickerSlots ?? 0);
+};
+
 function ServerList({ sticker }: any) {
     const { BottomSheetTitleHeader, ActionSheetCloseButton } = findByProps("BottomSheetTitleHeader", "ActionSheetCloseButton");
     const { BottomSheetFlatList } = findByProps("BottomSheetScrollView");
@@ -64,14 +72,17 @@ function ServerList({ sticker }: any) {
                 style={{ flex: 1 }}
                 contentContainerStyle={{ paddingBottom: 24 }}
                 data={guilds}
-                renderItem={({ item }: any) => (
-                    <FormRow
+                renderItem={({ item }: any) => {
+                    const full = isFull(item);
+                    return <FormRow
+                        disabled={full}
+                        subLabel={full ? "No slots available" : undefined}
                         leading={<GuildIcon guild={item} size={GuildIconSizes.MEDIUM} animate={false} />}
                         label={item.name}
                         trailing={<FormIcon style={{ opacity: 1 }} source={getAssetIDByName("ic_add_24px")} />}
-                        onPress={() => askName(sticker, item)}
-                    />
-                )}
+                        onPress={full ? undefined : () => askName(sticker, item)}
+                    />;
+                }}
                 ItemSeparatorComponent={FormDivider}
                 keyExtractor={(guild: any) => guild.id}
             />
