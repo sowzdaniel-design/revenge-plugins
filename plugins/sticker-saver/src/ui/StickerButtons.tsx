@@ -3,7 +3,6 @@
 import { findByProps } from "@vendetta/metro";
 import { clipboard, React, ReactNative as RN } from "@vendetta/metro/common";
 import { getAssetIDByName } from "@vendetta/ui/assets";
-import { Button } from "@vendetta/ui/components";
 import { showToast } from "@vendetta/ui/toasts";
 import { showAddToServerSheet } from "./AddToServerSheet";
 
@@ -41,17 +40,16 @@ export default function StickerButtons({ renderableSticker }: any) {
         },
     ];
 
+    // Discord's current button: rounded and full width, like Stealmoji's
+    const { Button } = findByProps("Button", "ActionSheetCloseButton");
+
     return (
-        <RN.View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
+        // No side padding: the pop-up already has its own
+        <RN.View style={{ marginTop: 4 }}>
             {buttons.map(({ text, callback }) => (
-                <Button
-                    key={text}
-                    color={Button.Colors.BRAND}
-                    text={text}
-                    size={Button.Sizes.SMALL}
-                    onPress={callback}
-                    style={{ marginTop: 12 }}
-                />
+                <RN.View key={text} style={{ marginTop: 12 }}>
+                    <Button variant="primary" size="lg" text={text} onPress={callback} grow />
+                </RN.View>
             ))}
         </RN.View>
     );
