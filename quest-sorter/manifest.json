@@ -1,1 +1,1 @@
-{"name":"Quest Sorter","description":"Claimable quests first, then orb quests, then the rest. Hides claimed quests.","authors":[{"name":"Daniel","id":"0"}],"main":"index.js","vendetta":{"icon":"ic_star_filled"},"hash":"6c268a93c5db3decc7534a8bb79ad2ade87f3f7233c247fd0ac9cd2909e96c86"}
+{"name":"Quest Sorter","description":"Claimable quests first + Hides claimed and ended quests.","authors":[{"name":"Daniel","id":"0"}],"main":"index.js","vendetta":{"icon":"ic_star_filled"},"hash":"6c268a93c5db3decc7534a8bb79ad2ade87f3f7233c247fd0ac9cd2909e96c86"}
