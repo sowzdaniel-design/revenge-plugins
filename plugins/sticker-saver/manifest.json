@@ -1,0 +1,7 @@
+{
+    "name": "Sticker Saver",
+    "description": "Add a sticker you tap on to one of your own servers.",
+    "authors": [{ "name": "Daniel", "id": "0" }],
+    "main": "src/index.ts",
+    "vendetta": { "icon": "ic_sticker_icon_24px" }
+}
