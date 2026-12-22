@@ -6,7 +6,7 @@ import { showToast } from "@vendetta/ui/toasts";
 
 let unpatch: (() => void) | undefined;
 
-// TEMPORARY: records how far we get, then shows it in one popup
+// Records how far we get, and only shows it if the buttons never appear
 let steps: string[] = [];
 const step = (text: string) => { if (!steps.includes(text)) steps.push(text); };
 
@@ -106,7 +106,10 @@ const SaveSticker = ({ renderableSticker }: any) => {
 };
 
 // Adds our buttons to the loaded pop-up
-const addButtons = (sheet: any) => after("default", sheet, ([props]: any[], tree: any) => {
+const addButtons = (sheet: any) => {
+    // The pop-up is usually wrapped (memoised): then the real component is in "type"
+    const wrapped = typeof sheet.default !== "function";
+    return after(wrapped ? "type" : "default", wrapped ? sheet.default : sheet, ([props]: any[], tree: any) => {
     // The pop-up holds one content box, so the buttons go inside it
     const content = tree?.props?.children;
     step(`3. pop-up drawn, content box: ${!!content?.props}`);
@@ -117,6 +120,7 @@ const addButtons = (sheet: any) => after("default", sheet, ([props]: any[], tree
         React.createElement(SaveSticker, { key: "save-sticker", renderableSticker: props.renderableSticker }),
     ];
 });
+};
 
 let unpatchSheet: (() => void) | undefined;
 
@@ -125,12 +129,11 @@ export default {
         // Discord only loads the sticker pop-up when it's first opened, so wait for that
         const LazyActionSheet = findByProps("openLazy", "hideActionSheet");
         let active = true;
-        showToast("Sticker Saver test version loaded");
 
         const unpatchOpen = before("openLazy", LazyActionSheet, ([loading, name]: any[]) => {
             if (!/sticker/i.test(String(name))) return;
             steps = [`1. opened: ${name}`];
-            setTimeout(() => showConfirmationAlert({
+            setTimeout(() => !steps.some((t) => t.startsWith("4.")) && showConfirmationAlert({
                 title: "Sticker Saver test",
                 content: steps.join("\n"),
                 confirmText: "OK",
