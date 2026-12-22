@@ -19,11 +19,23 @@ const myServers = () => {
         .sort((a: any, b: any) => a.name.localeCompare(b.name));
 };
 
+const stickerUrl = (sticker: any) => sticker.format_type === 4
+    ? `https://media.discordapp.net/stickers/${sticker.id}.gif`
+    : `https://cdn.discordapp.com/stickers/${sticker.id}.png`;
+
+const saveSticker = async (sticker: any) => {
+    try {
+        showToast("Saving sticker...");
+        // The same save function Discord uses for images in chat (0 = image)
+        await findByProps("downloadMediaAsset").downloadMediaAsset(stickerUrl(sticker), 0);
+    } catch (e: any) {
+        showToast("Couldn't save sticker: " + String(e?.message ?? e));
+    }
+};
+
 const addSticker = async (sticker: any, guild: any) => {
     const gif = sticker.format_type === 4;
-    const uri = gif
-        ? `https://media.discordapp.net/stickers/${sticker.id}.gif`
-        : `https://cdn.discordapp.com/stickers/${sticker.id}.png`;
+    const uri = stickerUrl(sticker);
 
     try {
         showToast("Adding sticker...");
@@ -60,6 +72,12 @@ const SaveSticker = ({ renderableSticker }: any) => {
             onPress: () => setChoosing(!choosing),
             grow: true,
         }),
+        React.createElement(Button, {
+            variant: "secondary",
+            text: "Save to Device",
+            onPress: () => saveSticker(sticker),
+            grow: true,
+        }),
         choosing && React.createElement(
             RN.ScrollView,
             { style: { maxHeight: 250 }, nestedScrollEnabled: true, contentContainerStyle: { gap: 8 } },
@@ -87,9 +105,12 @@ export default {
         if (!mod?.default) return showToast("Sticker Saver: sticker pop-up not found");
 
         unpatch = after("default", mod, ([props]: any[], tree: any) => {
-            if (!tree?.props) return;
-            tree.props.children = [
-                tree.props.children,
+            // The pop-up holds one content box, so the buttons go inside it
+            const content = tree?.props?.children;
+            if (!content?.props) return showToast("Sticker Saver: couldn't add the buttons");
+
+            content.props.children = [
+                content.props.children,
                 React.createElement(SaveSticker, { key: "save-sticker", renderableSticker: props.renderableSticker }),
             ];
         });
