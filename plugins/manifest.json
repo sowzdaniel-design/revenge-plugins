@@ -1,0 +1,7 @@
+{
+    "name": "Unlock Profile Frames",
+    "description": "Turns on the profile frames feature already built into Discord 333.12.",
+    "authors": [{ "name": "Daniel", "id": "0" }],
+    "main": "src/index.ts",
+    "vendetta": { "icon": "ic_image" }
+}
