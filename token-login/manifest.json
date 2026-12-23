@@ -1,1 +1,1 @@
-{"name":"Token Login","description":"Adds a button on the login screen to sign in with a token.","authors":[{"name":"Daniel","id":"0"}],"main":"index.js","vendetta":{"icon":"ic_lock_24px"},"hash":"bf8a75e666a81873a09adbc3c6c2a1e053b6e5f409628341e9e4ce6869e8db81"}
+{"name":"Token Login","description":"Adds a button on the login screen to sign in with a token.","authors":[{"name":"Daniel","id":"0"}],"main":"index.js","vendetta":{"icon":"ic_lock_24px"},"hash":"50f7dc2f285a36e1383922c9df661d6ac24b08387df57d3c32ff6ebb83f3e4ed"}
