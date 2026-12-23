@@ -1,4 +1,6 @@
 import { findByProps } from "@vendetta/metro";
+import { NativeModules } from "@vendetta/metro/common";
+
 import { React, ReactNative as RN } from "@vendetta/metro/common";
 import { showToast } from "@vendetta/ui/toasts";
 
@@ -9,7 +11,8 @@ const login = (token: string) => {
     // Reloading signs in fresh as whichever account this token belongs to.
     // Wrong or expired tokens just fail to connect, same as a bad password.
     findByProps("setToken", "getToken").setToken(t);
-    findByProps("reload").reload();
+    // The same native reload Discord's own "Reload Discord" button uses
+    NativeModules.BundleUpdaterManager.reload();
 };
 
 export default function TokenLoginButton() {
