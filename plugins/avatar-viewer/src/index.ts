@@ -1,9 +1,26 @@
-import { findByName, findByProps } from "@vendetta/metro";
+import { findByName, findByProps, findByStoreName } from "@vendetta/metro";
 import { before } from "@vendetta/patcher";
 import { ReactNative as RN } from "@vendetta/metro/common";
 import { showToast } from "@vendetta/ui/toasts";
 
 let unpatch: (() => void) | undefined;
+
+// On your own avatar, the bottom right corner stays the status button
+const onAvatarPress = (props: any, e: any) => {
+    const pressed = e?.currentTarget;
+    const open = () => openAvatar(props.user, props.guildId, pressed);
+
+    const isMe = props.user.id === findByStoreName("UserStore")?.getCurrentUser()?.id;
+    const { pageX, pageY } = e?.nativeEvent ?? {};
+    if (!isMe || pageX === undefined || !pressed?.measureInWindow) return open();
+
+    pressed.measureInWindow((x: number, y: number, width: number, height: number) => {
+        const onStatus = pageX > x + width * 0.6 && pageY > y + height * 0.6;
+        const sheet = onStatus && findByProps("showYouAccountActionSheet");
+        if (sheet) sheet.showYouAccountActionSheet();
+        else open();
+    });
+};
 
 const openAvatar = (user: any, guildId?: string, pressed?: any) => {
     try {
@@ -42,7 +59,7 @@ export default {
         unpatch = before("default", mod, ([props]: any[]) => {
             // Leave avatars that already do something when tapped
             if (!props?.user || props.onPress) return;
-            return [{ ...props, onPress: (e: any) => openAvatar(props.user, props.guildId, e?.currentTarget) }];
+            return [{ ...props, onPress: (e: any) => onAvatarPress(props, e) }];
         });
     },
     onUnload: () => unpatch?.(),
