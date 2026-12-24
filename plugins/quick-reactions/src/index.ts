@@ -1,7 +1,7 @@
 import { findByProps } from "@vendetta/metro";
 import { after, before } from "@vendetta/patcher";
 import { storage } from "@vendetta/plugin";
-import { ReactNative as RN, React } from "@vendetta/metro/common";
+import { React } from "@vendetta/metro/common";
 import { useProxy } from "@vendetta/storage";
 import { showToast } from "@vendetta/ui/toasts";
 
@@ -18,21 +18,33 @@ const resolve = (pick?: Pick) =>
     pick ? findByProps("disambiguatedEmojiFromSettingsValue").disambiguatedEmojiFromSettingsValue(pick) : null;
 const keyOf = (emoji: any) => emoji?.id ?? emoji?.name;
 
-// The emoji shown beside the arrow, like the double tap row
-const PickedEmoji = ({ slot }: { slot: number }) => {
+// What the long-press row will hold: your picks first, then frequently used ones
+const fill = (row: any[]) => {
+    const chosen = row.map((_, i) => resolve(storage.picks[i]));
+    const used = new Set(chosen.filter(Boolean).map(keyOf));
+    const rest = row.filter((e) => e && !used.has(keyOf(e)));
+    return chosen.map((emoji) => emoji ?? rest.shift() ?? null);
+};
+
+// Drawn with the same component and size as the double tap row
+const RowEmoji = ({ slot }: { slot: number }) => {
     useProxy(storage);
-    const emoji: any = resolve(storage.picks[slot]);
+    const frequent: any[] = findByProps("useFrequentlyUsedReactionEmojis").useFrequentlyUsedReactionEmojis(null);
+    const emoji = fill(SLOTS.map((i) => frequent[i] ?? null))[slot];
     if (!emoji) return null;
 
-    const url = emoji.id
-        ? findByProps("getEmojiURL").getEmojiURL({ id: emoji.id, size: 48, animated: !!emoji.animated })
+    const src = emoji.id
+        ? findByProps("getEmojiURL").getEmojiURL({ id: emoji.id, size: 24, animated: false })
         : emoji.url;
-    if (!url) return React.createElement(RN.Text, { style: { fontSize: 20 } }, emoji.surrogates);
 
-    return React.createElement(RN.Image, {
-        source: typeof url === "number" ? url : { uri: url },
-        style: { width: 24, height: 24 },
-        resizeMode: "contain",
+    // 6523 is modules/emojis/native/Emoji.tsx in Discord 333.12
+    const Emoji = (window as any).__r(6523).default;
+    return React.createElement(Emoji, {
+        src,
+        name: emoji.id ? "" : emoji.surrogates,
+        fastImageStyle: { width: 24, height: 24 },
+        textEmojiStyle: { fontSize: 20 },
+        adjustsFontSizeToFit: true,
     });
 };
 
@@ -62,7 +74,7 @@ const addRows = () => {
                 const pick = storage.picks[slot];
                 return pick ? `:${pick.emojiName}:` : "Automatic (frequently used)";
             },
-            useTrailing: () => React.createElement(PickedEmoji, { slot }),
+            useTrailing: () => React.createElement(RowEmoji, { slot }),
             parent: "CHAT",
             onPress: () => choose(slot),
             withArrow: true,
@@ -109,10 +121,7 @@ export default {
         patches.push(
             after("useEmojisForReactionRow", findByProps("useEmojisForReactionRow"), (_, result: any[]) => {
                 if (!Array.isArray(result)) return result;
-                const chosen = result.map((_, i) => resolve(storage.picks[i]));
-                const used = new Set(chosen.filter(Boolean).map(keyOf));
-                const rest = result.filter((e) => e && !used.has(keyOf(e)));
-                return chosen.map((emoji) => emoji ?? rest.shift() ?? null);
+                return fill(result);
             }),
         );
     },
