@@ -34,7 +34,7 @@ const RowEmoji = ({ slot }: { slot: number }) => {
     if (!emoji) return null;
 
     const src = emoji.id
-        ? findByProps("getEmojiURL").getEmojiURL({ id: emoji.id, size: 24, animated: false })
+        ? findByProps("getEmojiURL").getEmojiURL({ id: emoji.id, size: 24, animated: !!emoji.animated })
         : emoji.url;
 
     // 6523 is modules/emojis/native/Emoji.tsx in Discord 333.12
