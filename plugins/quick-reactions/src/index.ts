@@ -56,7 +56,7 @@ const choose = (slot: number) => {
         onPressEmoji: (emoji: any) => {
             if (!emoji) return;
             storage.picks[slot] = { emojiId: emoji.id, emojiName: emoji.name, animated: emoji.animated };
-            showToast(`Quick reaction ${slot + 1} set to :${emoji.name}:`);
+            showToast(`Row ${slot + 1} set to :${emoji.name}:`);
         },
     });
 };
@@ -68,11 +68,11 @@ const addRows = () => {
 
     SLOTS.forEach((slot) => {
         rows[KEYS[slot]] = createPressable({
-            useTitle: () => `Quick reaction ${slot + 1}`,
+            useTitle: () => `Row ${slot + 1}`,
             useDescription: () => {
                 useProxy(storage);
                 const pick = storage.picks[slot];
-                return pick ? `:${pick.emojiName}:` : "Automatic (frequently used)";
+                return pick ? `:${pick.emojiName}:` : "Frequently used";
             },
             useTrailing: () => React.createElement(RowEmoji, { slot }),
             parent: "CHAT",
@@ -81,7 +81,7 @@ const addRows = () => {
         });
     });
     rows[RESET] = createPressable({
-        useTitle: () => "Reset quick reactions",
+        useTitle: () => "Reset Quick Reactions",
         parent: "CHAT",
         onPress: () => {
             storage.picks = {};
