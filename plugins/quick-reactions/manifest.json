@@ -1,0 +1,7 @@
+{
+    "name": "Quick Reactions",
+    "description": "Choose the 5 emojis in the long-press menu, from Settings > Chat.",
+    "authors": [{ "name": "Daniel", "id": "0" }],
+    "main": "src/index.ts",
+    "vendetta": { "icon": "ic_add_reaction" }
+}
