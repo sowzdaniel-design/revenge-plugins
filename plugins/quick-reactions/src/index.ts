@@ -1,6 +1,7 @@
 import { findByProps } from "@vendetta/metro";
 import { after, before } from "@vendetta/patcher";
 import { storage } from "@vendetta/plugin";
+import { ReactNative as RN, React } from "@vendetta/metro/common";
 import { useProxy } from "@vendetta/storage";
 import { showToast } from "@vendetta/ui/toasts";
 
@@ -16,6 +17,24 @@ let patches: (() => void)[] = [];
 const resolve = (pick?: Pick) =>
     pick ? findByProps("disambiguatedEmojiFromSettingsValue").disambiguatedEmojiFromSettingsValue(pick) : null;
 const keyOf = (emoji: any) => emoji?.id ?? emoji?.name;
+
+// The emoji shown beside the arrow, like the double tap row
+const PickedEmoji = ({ slot }: { slot: number }) => {
+    useProxy(storage);
+    const emoji: any = resolve(storage.picks[slot]);
+    if (!emoji) return null;
+
+    const url = emoji.id
+        ? findByProps("getEmojiURL").getEmojiURL({ id: emoji.id, size: 48, animated: !!emoji.animated })
+        : emoji.url;
+    if (!url) return React.createElement(RN.Text, { style: { fontSize: 20 } }, emoji.surrogates);
+
+    return React.createElement(RN.Image, {
+        source: typeof url === "number" ? url : { uri: url },
+        style: { width: 24, height: 24 },
+        resizeMode: "contain",
+    });
+};
 
 const choose = (slot: number) => {
     const intention = findByProps("EmojiIntention")?.EmojiIntention?.DEFAULT_REACT_EMOJI;
@@ -43,6 +62,7 @@ const addRows = () => {
                 const pick = storage.picks[slot];
                 return pick ? `:${pick.emojiName}:` : "Automatic (frequently used)";
             },
+            useTrailing: () => React.createElement(PickedEmoji, { slot }),
             parent: "CHAT",
             onPress: () => choose(slot),
             withArrow: true,
